@@ -14,8 +14,8 @@
 # 1. Computes Record-Hash from the preimage
 # 2. Signs the Record-Hash VALUE (not the file itself)
 #
-# After this script completes, hand back to Gordo for finalization
-# (seal finalize → seal stamp → seal verify)
+# After this script completes, hand back to Party-B (Gordo), who signs,
+# then finalizes (seal finalize → seal stamp → seal verify)
 
 set -euo pipefail
 
@@ -106,5 +106,11 @@ echo "=== Party-A signing complete ==="
 echo "Preimage: ${PREIMAGE}"
 echo "Signature: ${SIGNATURE}"
 echo ""
-echo "Next: Hand back to Gordo for finalization:"
-echo "  bash ~/gordo-seal/scripts/finalize.sh ${RECORD_NUM} ${REPO_ROOT}"
+PARTY_B_METHOD=$(sed -n '/^Party-B:/,/^[^ ]/s/^  Attestation-Method: *//p' "$PREIMAGE" | head -1)
+if [[ "$PARTY_B_METHOD" == "gpg-signature" ]]; then
+    echo "Your part is done. Tell Party-B (Gordo) it's signed."
+    echo "Party-B still has to sign, and then finalizes the record."
+else
+    echo "Next: finalize the record:"
+    echo "  bash ~/gordo-seal/scripts/finalize.sh ${RECORD_NUM} ${REPO_ROOT}"
+fi

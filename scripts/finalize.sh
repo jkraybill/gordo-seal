@@ -7,6 +7,8 @@
 # Prerequisites:
 # - Preimage exists at <repo>/ratification/record-<N>-preimage.txt
 # - Party-A signature exists at <repo>/ratification/party-a-signature-<N>.asc
+# - Party-B signature exists at <repo>/ratification/party-b-signature-<N>.asc,
+#   if the record's Party-B Attestation-Method is gpg-signature
 # - Timestamp-Local is set in preimage
 #
 # This script:
@@ -50,6 +52,15 @@ if [[ ! -f "$SIGNATURE" ]]; then
 fi
 echo "✓ Party-A signature found"
 
+# If the record says Party-B signs, the signature has to be here before the record is sealed.
+PARTY_B_SIG="${REPO_ROOT}/ratification/party-b-signature-${RECORD_NUM}.asc"
+PARTY_B_METHOD=$(sed -n '/^Party-B:/,/^[^ ]/s/^  Attestation-Method: *//p' "$PREIMAGE" | head -1)
+if [[ "$PARTY_B_METHOD" == "gpg-signature" && ! -f "$PARTY_B_SIG" ]]; then
+    echo "ERROR: Party-B signature not found at ${PARTY_B_SIG}"
+    echo "  This record says Party-B signs. Party-B signs first, then run this again."
+    exit 1
+fi
+
 # Step 2: Check Timestamp-Local is set
 if grep -q "^Timestamp-Local:$" "$PREIMAGE"; then
     echo "ERROR: Timestamp-Local is empty in preimage."
@@ -66,8 +77,7 @@ if [[ -f "$PARTY_A_SIG" ]]; then
     ATTESTATION_FLAGS="--attestation Party-A='See party-a-signature-${RECORD_NUM}.asc'"
 fi
 
-# Party-B attestation (optional — only for Level 2+ Party-B)
-PARTY_B_SIG="${REPO_ROOT}/ratification/party-b-signature-${RECORD_NUM}.asc"
+# Party-B attestation (Step 1 already checked it is there if the record calls for one)
 if [[ -f "$PARTY_B_SIG" ]]; then
     ATTESTATION_FLAGS="${ATTESTATION_FLAGS} --attestation Party-B='See party-b-signature-${RECORD_NUM}.asc'"
 fi
@@ -108,4 +118,8 @@ echo "Seal file: ${SEAL_FILE}"
 echo "OTS file: ${SEAL_FILE}.ots"
 echo ""
 echo "Next: git add, commit, push"
-echo "  git add ratification/record-${RECORD_NUM}.seal ratification/record-${RECORD_NUM}.seal.ots ratification/party-a-signature-${RECORD_NUM}.asc"
+FILES="ratification/record-${RECORD_NUM}-preimage.txt ratification/record-${RECORD_NUM}.seal ratification/record-${RECORD_NUM}.seal.ots ratification/party-a-signature-${RECORD_NUM}.asc"
+if [[ -f "$PARTY_B_SIG" ]]; then
+    FILES="${FILES} ratification/party-b-signature-${RECORD_NUM}.asc"
+fi
+echo "  git add ${FILES}"
