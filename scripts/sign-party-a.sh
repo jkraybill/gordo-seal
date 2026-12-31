@@ -93,11 +93,17 @@ else
     echo "⚠ No content file at ${CONTENT_FILE}, skipping Content-Hash verification"
 fi
 
-# Step 4: Sign using seal sign (signs the Record-Hash, not the file)
+# Step 4: Sign using seal sign (signs the Record-Hash, not the file),
+# with the key Party-A's Identity line names
+PARTY_A_KEY=$(awk '/^Party-A:/{a=1} /^Party-B:/{a=0} a' "$PREIMAGE" | grep -oE "fingerprint: *[0-9A-Fa-f]{40}" | grep -oE "[0-9A-Fa-f]{40}" | head -1 || true)
+if [[ -z "$PARTY_A_KEY" ]]; then
+    echo "ERROR: Party-A Identity names no GPG fingerprint in $PREIMAGE"
+    exit 1
+fi
 echo ""
 echo "Signing Record-Hash with seal sign..."
 cd "${SEAL_DIR}"
-./seal sign "$PREIMAGE" -o "$SIGNATURE"
+./seal sign "$PREIMAGE" -o "$SIGNATURE" --key "$PARTY_A_KEY"
 echo "✓ Signature created at ${SIGNATURE}"
 
 # Step 5: Summary

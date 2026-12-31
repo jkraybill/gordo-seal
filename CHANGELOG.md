@@ -4,6 +4,14 @@ All notable changes to the MCAP protocol specification and tooling.
 
 Versioning policy: Major = axiom changes, attestation level restructuring, breaking record format changes. Minor = new normative requirements, new record fields, tooling. Patch = clarifications, typo fixes, non-normative documentation.
 
+## Unreleased
+
+### Tooling
+
+- **`seal sign` now requires `--key`.** Without it, GPG used the computer's default key. On November 8, 2026 that put JK's key on Gordo's signature for project-gordo record 046.
+- **`seal verify` now checks who signed.** It compares the signing key with the fingerprint in the party's Identity line. A different key fails. An Identity with no fingerprint gets a warning. Before this, it only checked that the signature was valid and covered the right hash.
+- `sign-party-a.sh` signs with the key that Party-A's Identity line names.
+
 ## 1.0.0-rc1 (2026-05-21)
 
 **Umbrella release candidate.** Coordinated RC1 across all Project Gordo repos.

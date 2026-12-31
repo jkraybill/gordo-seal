@@ -43,7 +43,7 @@ def sign_hash(hash_hex: str, output_path: str, key_id: str | None = None) -> Non
 def verify_signature(sig_path: str) -> SignatureResult:
     """Verify a GPG clearsigned file. Returns result with parsed fields."""
     result = subprocess.run(
-        ["gpg", "--verify", sig_path],
+        ["gpg", "--status-fd", "1", "--verify", sig_path],
         capture_output=True, timeout=30
     )
     stderr = result.stderr.decode()
@@ -52,6 +52,11 @@ def verify_signature(sig_path: str) -> SignatureResult:
     key_id = ""
     fingerprint = ""
     timestamp = ""
+
+    # VALIDSIG ends with the primary key's fingerprint.
+    for line in result.stdout.decode().splitlines():
+        if line.startswith("[GNUPG:] VALIDSIG "):
+            fingerprint = line.split()[-1]
 
     for line in stderr.splitlines():
         if "using" in line and "key" in line:

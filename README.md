@@ -96,7 +96,7 @@ The CLI is Python 3 with no external dependencies:
 ./seal hash-content content.md
 
 # Sign the preimage (creates detached GPG signature)
-./seal sign preimage.txt -o party-a-signature.asc
+./seal sign preimage.txt -o party-a-signature.asc --key YOUR_KEY_FINGERPRINT
 
 # Produce final record
 ./seal finalize preimage.txt -a Party-A='See party-a-signature.asc' -o record.seal

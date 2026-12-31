@@ -10,6 +10,9 @@ import unittest
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(REPO_ROOT, "scripts")
 
+KEY_A = "A" * 40
+KEY_B = "B" * 40
+
 FAKE_SEAL = """#!/usr/bin/env bash
 echo "$@" >> "$HOME/calls.txt"
 out=""; while [[ $# -gt 0 ]]; do [[ "$1" == "-o" ]] && out="$2"; shift; done
@@ -26,12 +29,14 @@ Content: See record-900-content.md
 Content-Hash: SHA3-256:{content_hash}
 
 Party-A:
+  Identity: Alice -- GPG fingerprint: {KEY_A}
   Attestation-Method: gpg-signature
   Attestation:
   Statement: I consent.
   Reservations: None from me.
 
 Party-B:
+  Identity: Bob -- GPG fingerprint: {KEY_B}
   Attestation-Method: {party_b_method}
   Attestation:
   Statement: I consent.
@@ -108,6 +113,12 @@ class TestFinalize(ScriptCase):
 
 
 class TestSignPartyA(ScriptCase):
+
+    def test_signs_with_the_key_party_a_names(self):
+        self.record("gpg-signature")
+        self.run_script("sign-party-a.sh")
+        with open(os.path.join(self.home, "calls.txt")) as f:
+            self.assertIn(f"--key {KEY_A}", f.read())
 
     def test_points_at_party_b_signing_next(self):
         self.record("gpg-signature")

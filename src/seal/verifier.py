@@ -340,6 +340,19 @@ def verify(record_path: str, content_paths: list[str] | None = None,
                 try:
                     sig_result = verify_signature(sig_path)
                     if sig_result.valid:
+                        # The key that signed must be the key the record names
+                        named = re.search(r"fingerprint:\s*([0-9A-Fa-f]{40})",
+                                          party.get("Identity", ""))
+                        if not named:
+                            report.add(f"{party_key}-signer", "warn",
+                                       f"{party_key} Identity names no fingerprint, signer not checked")
+                        elif named.group(1).upper() == sig_result.fingerprint.upper():
+                            report.add(f"{party_key}-signer", "pass",
+                                       f"{party_key} signed with the key the record names")
+                        else:
+                            report.add(f"{party_key}-signer", "fail",
+                                       f"{party_key} record names key {named.group(1)}, "
+                                       f"but {sig_result.fingerprint or 'an unknown key'} signed it")
                         # Also check that the signed content matches Record-Hash
                         signed_content = extract_signed_content(sig_path)
                         stored_hash = record.get("Record-Hash", "")

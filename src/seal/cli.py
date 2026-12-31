@@ -50,6 +50,10 @@ def cmd_hash_record(args):
 
 def cmd_sign(args):
     """GPG clearsign the Record-Hash of a preimage."""
+    if not args.key:
+        print("ERROR: name the signing key with --key. Without it, GPG uses its "
+              "default key, which may belong to the other party.", file=sys.stderr)
+        return 1
     record_hash = hash_record(args.preimage)
     print(f"Record-Hash: {format_hash(record_hash)}", file=sys.stderr)
 
