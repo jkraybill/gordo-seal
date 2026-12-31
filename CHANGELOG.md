@@ -10,6 +10,7 @@ Versioning policy: Major = axiom changes, attestation level restructuring, break
 
 - **`seal sign` now requires `--key`.** Without it, GPG used the computer's default key. On November 8, 2026 that put JK's key on Gordo's signature for project-gordo record 046.
 - **`seal verify` now checks who signed.** It compares the signing key with the fingerprint in the party's Identity line. A different key fails. An Identity with no fingerprint gets a warning. Before this, it only checked that the signature was valid and covered the right hash.
+- **`seal verify` now compares the record with what was signed.** Before this, somebody could change the words in a `.seal` file and every check still passed, because the hash was only checked against the preimage. Found December 31, 2026. We compared every record in our public repositories with its preimage, and none had been changed.
 - `sign-party-a.sh` signs with the key that Party-A's Identity line names.
 
 ## 1.0.0-rc1 (2026-05-21)

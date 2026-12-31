@@ -148,9 +148,9 @@ def serialize_record(record: OrderedDict) -> str:
 def find_preimage(record_path: str) -> str | None:
     """Convention-based preimage lookup: record-NNN.seal -> record-NNN-preimage.txt."""
     import os
-    base = record_path
-    if base.endswith(".seal"):
-        preimage = base[:-5] + "-preimage.txt"
+    base, ext = os.path.splitext(record_path)
+    if ext in (".seal", ".mcap"):  # .mcap is the old name
+        preimage = base + "-preimage.txt"
         if os.path.exists(preimage):
             return preimage
     return None

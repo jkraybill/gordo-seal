@@ -58,6 +58,31 @@ VALID_METHOD_LEVELS = {
 UTC_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 
 
+def changed_lines(preimage_path: str, record_path: str) -> list[str]:
+    """Lines that differ between the signed preimage and the record.
+
+    Finalizing fills in Record-Hash and each party's Attestation. An empty
+    Temporal-Anchor may be filled in too. Nothing else may change.
+    """
+    def lines(path):
+        with open(path, encoding="utf-8") as f:
+            return [line.rstrip() for line in f.read().rstrip().split("\n")]
+
+    signed, final = lines(preimage_path), lines(record_path)
+    changed = []
+    for i in range(max(len(signed), len(final))):
+        was = signed[i] if i < len(signed) else ""
+        now = final[i] if i < len(final) else ""
+        if was == now:
+            continue
+        filled = any(was.startswith(k) and now.startswith(k)
+                     for k in ("Record-Hash:", "  Attestation:"))
+        if filled or (was == "Temporal-Anchor:" and now.startswith(was)):
+            continue
+        changed.append(now or f"missing: {was}")
+    return changed
+
+
 def verify(record_path: str, content_paths: list[str] | None = None,
            preimage_path: str | None = None) -> VerificationReport:
     """Run all verification checks on an SEAL record."""
@@ -115,6 +140,19 @@ def verify(record_path: str, content_paths: list[str] | None = None,
     else:
         report.add("record-hash", "skip",
                    "No preimage found. Use --preimage to specify.")
+
+    # 2b. The record must say what was signed. The hash covers the preimage,
+    # so without this a record's own words could be changed unnoticed.
+    if preimage_path and os.path.exists(preimage_path):
+        changed = changed_lines(preimage_path, record_path)
+        if changed:
+            report.add("record-text", "fail",
+                       f"Record differs from the signed preimage: {changed[0][:120]}")
+        else:
+            report.add("record-text", "pass", "Record says what was signed")
+    else:
+        report.add("record-text", "warn",
+                   "No preimage found, so the record's words can't be checked")
 
     # 3. Content-Hash check
     if content_paths:
